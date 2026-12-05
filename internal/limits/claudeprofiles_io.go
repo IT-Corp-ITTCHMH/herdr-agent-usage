@@ -170,10 +170,15 @@ func codexProfileByIDIn(profiles []codex.CodexProfile, id string) (codex.CodexPr
 }
 
 // applyCodexProfileGrouping nests pl under the shared "Codex" heading when
-// multiProfile is true. AccountLabel carries the configured label (or id);
-// auth.json has no email we are willing to decode here.
+// multiProfile is true. AccountLabel carries the configured label (or id).
+// The identity shown is the login email from auth.json's id_token when it has
+// one (display only), else the Codex home.
 func applyCodexProfileGrouping(pl ProviderLimits, p codex.CodexProfile, multiProfile bool) ProviderLimits {
-	pl = withProfileIdentity(pl, p.ID, p.Label, p.Home)
+	identity := codex.EmailIn(p.Home)
+	if identity == "" {
+		identity = p.Home
+	}
+	pl = withProfileIdentity(pl, p.ID, p.Label, identity)
 	pl.Home = p.Home
 	pl.Configured = !p.Implicit
 	pl.Installed = dirExists(p.Home)
