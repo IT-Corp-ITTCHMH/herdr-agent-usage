@@ -53,6 +53,13 @@ func ResolvedQuotaPolicy() setup.QuotaPolicy {
 	return cfg.QuotaPolicy
 }
 
+// ResolvedCodexShowEmail returns whether Codex rows show the login email
+// ([codex] show_email). Off by default.
+func ResolvedCodexShowEmail() bool {
+	cfg := setup.LoadPluginConfig(setup.ResolvePluginConfigDir(processEnvMap()))
+	return cfg.CodexShowEmail
+}
+
 // ResolvedCacheDisplay returns whether cache data may be rendered. It keeps the
 // sidebar and Agent Usage pane behind one explicit user preference.
 func ResolvedCacheDisplay() bool {
@@ -171,12 +178,14 @@ func codexProfileByIDIn(profiles []codex.CodexProfile, id string) (codex.CodexPr
 
 // applyCodexProfileGrouping nests pl under the shared "Codex" heading when
 // multiProfile is true. AccountLabel carries the configured label (or id).
-// The identity shown is the login email from auth.json's id_token when it has
-// one (display only), else the Codex home.
-func applyCodexProfileGrouping(pl ProviderLimits, p codex.CodexProfile, multiProfile bool) ProviderLimits {
-	identity := codex.EmailIn(p.Home)
-	if identity == "" {
-		identity = p.Home
+// The identity is the Codex home, or with showEmail ([codex] show_email) the
+// login email from auth.json's id_token when it has one, for display only.
+func applyCodexProfileGrouping(pl ProviderLimits, p codex.CodexProfile, multiProfile, showEmail bool) ProviderLimits {
+	identity := p.Home
+	if showEmail {
+		if email := codex.EmailIn(p.Home); email != "" {
+			identity = email
+		}
 	}
 	pl = withProfileIdentity(pl, p.ID, p.Label, identity)
 	pl.Home = p.Home
